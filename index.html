@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+</head>
+<body>
+<title>Kraft-Brooke</title>
+<meta name="claude:search" content="A phone app for learning handcrafts step by step. Pick a craft such as knitting, crochet, beadwork, basket weaving or pottery, open a lesson, tick off each step and watch your progress grow. Clean mobile layout with a bottom tab bar, light and dark themes. Similar to a craft class or tutorial app.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: single-column phone app. Craft list -> lesson list -> step checklist, bottom tab bar for Learn / Progress. */
+:root {
+  --bg: #F2F5F4;
+  --surface: #FFFFFF;
+  --ink: #16211F;
+  --muted: #566763;
+  --line: #D9E1DF;
+  --accent: #2B3FA0;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #E3E7F8;
+  --done: #1B7F55;
+  --bar: #E1E8E6;
+  --thread: #D99A12;
+  --font-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11181A;
+    --surface: #1A2326;
+    --ink: #E8EEEC;
+    --muted: #9AABA7;
+    --line: #2A3639;
+    --accent: #93A5FF;
+    --accent-ink: #0E1430;
+    --accent-soft: #232C57;
+    --done: #4CCB93;
+    --bar: #26322F;
+    --thread: #F0B93A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11181A;
+  --surface: #1A2326;
+  --ink: #E8EEEC;
+  --muted: #9AABA7;
+  --line: #2A3639;
+  --accent: #93A5FF;
+  --accent-ink: #0E1430;
+  --accent-soft: #232C57;
+  --done: #4CCB93;
+  --bar: #26322F;
+  --thread: #F0B93A;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 96px;
+}
+button { font: inherit; color: inherit; }
+#app { max-width: 560px; margin: 0 auto; min-width: 0; }
+
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h1 { font-size: 1.9rem; }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.1rem; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.eyebrow { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.stack-sm { display: flex; flex-direction: column; gap: 10px; }
+
+/* thread-style progress bar */
+.thread { height: 8px; border-radius: 4px; background: var(--bar); overflow: hidden; }
+.thread > span { display: block; height: 100%; background: var(--thread); border-radius: 4px; transition: width 0.25s ease; }
+
+.hero { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 8px; }
+.hero p { max-width: 38ch; }
+.summary { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.summary .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.num { font-variant-numeric: tabular-nums; font-family: var(--font-display); font-weight: 600; }
+
+.card {
+  display: flex; flex-direction: column; gap: 10px; width: 100%;
+  text-align: left; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px;
+}
+.card:active { background: var(--accent-soft); }
+.card .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.card .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 0.85rem; color: var(--muted); }
+.pill { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.pill.done { background: transparent; color: var(--done); border: 1px solid var(--done); }
+
+.back { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 8px 0; margin-bottom: 4px; color: var(--accent); font-weight: 600; cursor: pointer; min-height: 44px; }
+
+.lesson-row { display: flex; align-items: center; gap: 14px; }
+.badge { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-family: var(--font-display); font-weight: 600; font-size: 0.9rem; color: var(--muted); }
+.badge.done { border-color: var(--done); background: var(--done); color: var(--surface); }
+.lesson-row .txt { min-width: 0; flex: 1; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.panel ul { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+
+.step {
+  display: flex; gap: 14px; align-items: flex-start; width: 100%; text-align: left; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-height: 56px;
+}
+.step .box { flex: none; width: 26px; height: 26px; border-radius: 7px; border: 2px solid var(--muted); display: grid; place-items: center; margin-top: 1px; }
+.step .box svg { width: 16px; height: 16px; opacity: 0; }
+.step[aria-checked="true"] { border-color: var(--done); }
+.step[aria-checked="true"] .box { background: var(--done); border-color: var(--done); }
+.step[aria-checked="true"] .box svg { opacity: 1; stroke: var(--surface); }
+.step[aria-checked="true"] .label { color: var(--muted); }
+.step .label { min-width: 0; flex: 1; }
+.step .n { font-size: 0.75rem; font-weight: 600; color: var(--muted); display: block; letter-spacing: 0.04em; text-transform: uppercase; }
+
+.btn { width: 100%; min-height: 52px; border-radius: 12px; border: 0; font-weight: 600; cursor: pointer; background: var(--accent); color: var(--accent-ink); padding: 12px 16px; }
+.btn[disabled] { background: var(--bar); color: var(--muted); cursor: not-allowed; }
+.btn.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+.btn.danger { background: transparent; color: var(--muted); border: 1.5px solid var(--line); }
+.btn-row { display: flex; gap: 10px; }
+.btn-row .btn { flex: 1; }
+
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+  display: flex; justify-content: center; gap: 8px;
+  background: var(--surface); border-top: 1px solid var(--line);
+  padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.tab { flex: 1; max-width: 240px; min-height: 48px; border: 0; background: none; border-radius: 10px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.tab[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .thread > span { transition: none; } }
+</style>
+
+<main id="app" aria-live="polite"></main>
+<nav class="tabbar" aria-label="Main">
+  <button class="tab" data-a="tab" data-tab="learn">Learn</button>
+  <button class="tab" data-a="tab" data-tab="progress">My progress</button>
+</nav>
+
+<script>
+var CRAFTS = [
+  {
+    id: "knitting", name: "Knitting", level: "Beginner",
+    blurb: "Build fabric from loops of yarn on two needles.",
+    lessons: [
+      { title: "Casting on (long-tail)", minutes: 15,
+        materials: ["Worsted yarn, about 2 m", "A pair of 5 mm needles"],
+        steps: [
+          "Pull out a tail of yarn about 2.5 cm (1 inch) long for every stitch you need. For 20 stitches that is 50 cm.",
+          "Make a slipknot at that point, put it on one needle and pull it snug. This is your first stitch.",
+          "Hold the needle in your right hand. Let the tail hang over your thumb and the working yarn over your index finger, with your other fingers closing around both strands.",
+          "Slip the needle up through the loop on your thumb, then catch the yarn that is on your index finger.",
+          "Pull that yarn back through the thumb loop, slide your thumb out and tug the tail to snug the new stitch.",
+          "Repeat until you have 20 stitches. Keep them snug enough to look neat but loose enough to slide."
+        ] },
+      { title: "The knit stitch", minutes: 20,
+        materials: ["Worsted yarn", "5 mm needles with 20 cast-on stitches"],
+        steps: [
+          "Hold the needle with the stitches in your left hand and the empty needle in your right.",
+          "Push the right needle into the first stitch from front to back, so it crosses behind the left needle.",
+          "Wrap the working yarn counterclockwise around the right needle tip.",
+          "Pull the right needle back through the stitch, bringing a new loop with it.",
+          "Slide the old stitch off the left needle. You now have one new stitch on the right needle.",
+          "Repeat across the row. Swap needles, turn, and start again. Rows of plain knit stitch make garter stitch."
+        ] }
+    ]
+  },
+  {
+    id: "crochet", name: "Crochet", level: "Beginner",
+    blurb: "Make fabric with a single hook and a chain of loops.",
+    lessons: [
+      { title: "Slip knot and chain", minutes: 15,
+        materials: ["Worsted yarn", "5 mm crochet hook"],
+        steps: [
+          "Make a loop with a 15 cm tail. Pull the working yarn through it to form a second loop, put the hook in and tighten. That is a slip knot.",
+          "Hold the hook like a pencil in your right hand. Left-handed? Mirror these directions.",
+          "Wrap the yarn over the hook from back to front. This move is called a yarn over.",
+          "Pull the hook, with the yarn on it, through the loop already on the hook. That makes one chain.",
+          "Repeat until you have 15 chains. Keep them loose enough for the hook to slide in later.",
+          "Count the V shapes on the front of the chain. Do not count the loop on your hook."
+        ] },
+      { title: "Single crochet rows", minutes: 25,
+        materials: ["Worsted yarn", "5 mm hook", "A starting chain of 11"],
+        steps: [
+          "Chain 11 stitches.",
+          "Push the hook into the second chain from the hook, going under the top loop.",
+          "Yarn over and pull up a loop. You now have two loops on the hook.",
+          "Yarn over and pull through both loops. One single crochet is done.",
+          "Work one single crochet into each chain across. You should end with 10 stitches.",
+          "Chain 1, turn your work, and put the hook under both loops of the first stitch. Keep going for a few rows."
+        ] }
+    ]
+  },
+  {
+    id: "beadwork", name: "Beadwork", level: "Beginner",
+    blurb: "String beads into bracelets and earrings you can wear today.",
+    lessons: [
+      { title: "Stretch bracelet", minutes: 20,
+        materials: ["1 mm clear stretch cord", "About 28 beads, 6 mm", "Scissors and tape", "A drop of jewellery glue (optional)"],
+        steps: [
+          "Measure your wrist with a soft tape, for example 16 cm. Cut the cord to your wrist measurement plus 10 cm for knotting.",
+          "Tape one end of the cord to the table so the beads cannot slide off.",
+          "Thread beads in your pattern until the beaded length matches your wrist. A 6 mm bead adds 6 mm.",
+          "Remove the tape and bring both ends together. Tie a surgeon's knot: right end over left twice, then left over right once. Pull tight.",
+          "Add a second surgeon's knot on top and put a tiny drop of glue on it. Let it dry fully.",
+          "Trim the tails to about 3 mm and slide the knot into a bead with a large hole to hide it."
+        ] },
+      { title: "Simple drop earrings", minutes: 25,
+        materials: ["2 headpins, 5 cm long", "2 beads", "2 ear wires", "Round-nose pliers, flat-nose pliers, wire cutters"],
+        steps: [
+          "Slide one bead onto a headpin.",
+          "Use flat-nose pliers to bend the wire to 90 degrees right above the bead.",
+          "Cut the wire so about 7 to 8 mm sticks out above the bend.",
+          "Grip the wire end with round-nose pliers and roll it toward the bead to form a round loop.",
+          "Open the loop on the ear wire by twisting it sideways. Do not pull it apart. Hook on the beaded loop and twist it closed.",
+          "Repeat for the second earring and compare the two so they match."
+        ] }
+    ]
+  },
+  {
+    id: "basketry", name: "Basket weaving", level: "Beginner",
+    blurb: "Weave and coil natural fibres into strong, useful shapes.",
+    lessons: [
+      { title: "Plain weave coaster", minutes: 40,
+        materials: ["16 strips of 6 mm flat reed, each 25 cm long", "A bowl of warm water and a towel", "Clothespins or clips", "A flat board"],
+        steps: [
+          "Soak the reed in warm water for about 10 minutes, then wrap it in a towel. Damp reed bends without cracking.",
+          "Lay 8 strips side by side on the board, edges touching. Clip the top ends down. These are your stakes.",
+          "Weave the first strip across the stakes: over one, under one, all the way across.",
+          "Weave the second strip the opposite way: under the first stake, over the second.",
+          "Push each new strip snug against the one before it so no gaps show.",
+          "Keep alternating until all 8 strips are in. Trim the ends and let it dry flat under a light weight."
+        ] },
+      { title: "Coiled basket base", minutes: 60,
+        materials: ["Jute rope, 6 mm, about 3 m", "Raffia or strong thread", "Tapestry needle", "Scissors"],
+        steps: [
+          "Thread a long length of raffia on the needle. Wrap the first 5 cm of the rope tightly with raffia.",
+          "Bend the wrapped end into a small circle and stitch through the centre to hold it.",
+          "Coil the rope around the centre. For each stitch, wrap the raffia around the new rope and the round before it.",
+          "Pull each stitch firmly so the coil stays flat and tight.",
+          "When the base is about 10 cm across, begin to raise the walls by laying each round slightly on top of the round below.",
+          "Taper the end of the rope with scissors and stitch it down neatly."
+        ] }
+    ]
+  },
+  {
+    id: "pottery", name: "Pottery", level: "Beginner",
+    blurb: "Shape clay by hand into bowls and pots, no wheel needed.",
+    lessons: [
+      { title: "Pinch pot", minutes: 45,
+        materials: ["About 250 g of clay", "A small bowl of water", "A damp sponge", "Loose plastic sheet"],
+        steps: [
+          "Knead the clay for a minute or two to push out air bubbles.",
+          "Roll it into a smooth ball that fits in your palm, about the size of a tangerine.",
+          "Press your thumb into the centre and stop about 1 cm from the bottom.",
+          "Pinch the wall between thumb and fingers, turning the ball a little after each pinch. Work from the base up.",
+          "Aim for walls of an even 5 to 6 mm. Smooth any cracks with a damp finger.",
+          "Tap the base flat on the table so the pot sits level.",
+          "Dry slowly under loose plastic for a few days. Then fire it as your clay's maker advises."
+        ] },
+      { title: "Coil pot", minutes: 60,
+        materials: ["About 500 g of clay", "Slip (clay thinned with water)", "A fork for scoring", "A damp sponge"],
+        steps: [
+          "Roll out a base about 1 cm thick and cut a circle roughly 10 cm across.",
+          "Roll coils with your palms to about the thickness of a pencil, 7 to 8 mm. Keep them even with no flat spots.",
+          "Score the rim of the base with a fork and dab on a little slip.",
+          "Lay the first coil on the rim. Cut the ends on a diagonal so they join without a lump.",
+          "Blend the coil into the base with your thumb, inside first, then outside.",
+          "Stack more coils, scoring and slipping each one. Blend each coil down and ease the wall in or out to shape it.",
+          "Smooth the surface with a damp sponge, cover loosely and dry slowly."
+        ] }
+    ]
+  }
+];
+
+var STORE_KEY = "kraft-brooke-v1";
+var store = { done: {}, steps: {} };
+var state = { tab: "learn", craft: null, lesson: null, confirmReset: false };
+
+function load() {
+  try {
+    var raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      var o = JSON.parse(raw);
+      store.done = o.done || {};
+      store.steps = o.steps || {};
+    }
+  } catch (e) {}
+}
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
+}
+
+function findCraft(id) { return CRAFTS.filter(function (c) { return c.id === id; })[0]; }
+function lessonKey(craftId, i) { return craftId + "-" + i; }
+function craftDone(c) {
+  var n = 0;
+  c.lessons.forEach(function (l, i) { if (store.done[lessonKey(c.id, i)]) n++; });
+  return n;
+}
+function totals() {
+  var done = 0, all = 0;
+  CRAFTS.forEach(function (c) { all += c.lessons.length; done += craftDone(c); });
+  return { done: done, all: all };
+}
+function pct(a, b) { return b ? Math.round((a / b) * 100) : 0; }
+
+var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+function viewLearn() {
+  var t = totals();
+  var h = '<div class="stack">';
+  h += '<div class="hero"><span class="eyebrow">Kraft-Brooke</span><h1>Learn a craft with your hands</h1>' +
+       '<p class="muted">Short lessons, one step at a time. Tick each step as you finish it.</p></div>';
+  h += '<div class="summary"><div class="row"><span>Lessons finished</span><span class="num">' + t.done + ' of ' + t.all + '</span></div>' +
+       '<div class="thread"><span style="width:' + pct(t.done, t.all) + '%"></span></div></div>';
+  h += '<div class="stack-sm">';
+  CRAFTS.forEach(function (c) {
+    var d = craftDone(c);
+    h += '<button class="card" data-a="craft" data-craft="' + c.id + '">' +
+         '<div class="top"><h3>' + c.name + '</h3><span class="pill">' + c.level + '</span></div>' +
+         '<p class="muted">' + c.blurb + '</p>' +
+         '<div class="thread"><span style="width:' + pct(d, c.lessons.length) + '%"></span></div>' +
+         '<div class="meta"><span>' + c.lessons.length + ' lessons</span><span>&middot;</span><span class="num">' + d + ' done</span></div>' +
+         '</button>';
+  });
+  h += '</div></div>';
+  return h;
+}
+
+function viewCraft() {
+  var c = findCraft(state.craft);
+  var d = craftDone(c);
+  var h = '<div class="stack">';
+  h += '<div><button class="back" data-a="back">&larr; All crafts</button>' +
+       '<h2>' + c.name + '</h2><p class="muted">' + c.blurb + '</p></div>';
+  h += '<div class="thread"><span style="width:' + pct(d, c.lessons.length) + '%"></span></div>';
+  h += '<div class="stack-sm">';
+  c.lessons.forEach(function (l, i) {
+    var done = !!store.done[lessonKey(c.id, i)];
+    h += '<button class="card" data-a="lesson" data-craft="' + c.id + '" data-lesson="' + i + '">' +
+         '<div class="lesson-row"><span class="badge' + (done ? ' done' : '') + '">' + (done ? CHECK.replace('<svg ', '<svg style="width:16px;height:16px;stroke:currentColor" ') : (i + 1)) + '</span>' +
+         '<div class="txt"><h3>' + l.title + '</h3><span class="muted">' + l.minutes + ' min &middot; ' + l.steps.length + ' steps</span></div>' +
+         (done ? '<span class="pill done">Done</span>' : '') + '</div></button>';
+  });
+  h += '</div></div>';
+  return h;
+}
+
+function viewLesson() {
+  var c = findCraft(state.craft);
+  var l = c.lessons[state.lesson];
+  var key = lessonKey(c.id, state.lesson);
+  var checked = store.steps[key] || [];
+  var done = !!store.done[key];
+  var all = checked.length === l.steps.length;
+  var h = '<div class="stack">';
+  h += '<div><button class="back" data-a="back">&larr; ' + c.name + '</button>' +
+       '<span class="eyebrow">' + c.name + ' &middot; ' + l.minutes + ' min</span><h2>' + l.title + '</h2></div>';
+  h += '<div class="panel"><h3>You will need</h3><ul>';
+  l.materials.forEach(function (m) { h += '<li>' + m + '</li>'; });
+  h += '</ul></div>';
+  h += '<div class="summary"><div class="row"><span>Steps ticked</span><span class="num">' + checked.length + ' of ' + l.steps.length + '</span></div>' +
+       '<div class="thread"><span style="width:' + pct(checked.length, l.steps.length) + '%"></span></div></div>';
+  h += '<div class="stack-sm">';
+  l.steps.forEach(function (s, i) {
+    var on = checked.indexOf(i) !== -1;
+    h += '<button class="step" role="checkbox" aria-checked="' + on + '" data-a="step" data-i="' + i + '">' +
+         '<span class="box">' + CHECK + '</span>' +
+         '<span class="label"><span class="n">Step ' + (i + 1) + '</span>' + s + '</span></button>';
+  });
+  h += '</div>';
+  if (done) {
+    h += '<div class="stack-sm"><p class="muted" style="text-align:center">Lesson complete. Nice work.</p>' +
+         '<button class="btn ghost" data-a="redo">Do this lesson again</button></div>';
+  } else {
+    h += '<button class="btn" data-a="finish"' + (all ? '' : ' disabled') + '>' +
+         (all ? 'Finish lesson' : 'Tick every step to finish') + '</button>';
+  }
+  h += '</div>';
+  return h;
+}
+
+function viewProgress() {
+  var t = totals();
+  var h = '<div class="stack"><div class="hero"><span class="eyebrow">Your bench</span><h1>My progress</h1></div>';
+  h += '<div class="summary"><div class="row"><span>All lessons</span><span class="num">' + t.done + ' of ' + t.all + '</span></div>' +
+       '<div class="thread"><span style="width:' + pct(t.done, t.all) + '%"></span></div></div>';
+  h += '<div class="stack-sm">';
+  CRAFTS.forEach(function (c) {
+    var d = craftDone(c);
+    h += '<div class="panel stack-sm"><div class="lesson-row"><h3 style="flex:1">' + c.name + '</h3>' +
+         '<span class="num muted">' + d + ' / ' + c.lessons.length + '</span></div>' +
+         '<div class="thread"><span style="width:' + pct(d, c.lessons.length) + '%"></span></div></div>';
+  });
+  h += '</div>';
+  if (state.confirmReset) {
+    h += '<div class="panel stack-sm"><p>This clears every ticked step and finished lesson on this device.</p>' +
+         '<div class="btn-row"><button class="btn danger" data-a="reset-cancel">Keep my progress</button>' +
+         '<button class="btn" data-a="reset-yes">Clear it</button></div></div>';
+  } else {
+    h += '<button class="btn danger" data-a="reset-ask">Clear my progress</button>';
+  }
+  h += '</div>';
+  return h;
+}
+
+function render(focusSel) {
+  var app = document.getElementById("app");
+  var html;
+  if (state.tab === "progress") html = viewProgress();
+  else if (state.craft !== null && state.lesson !== null) html = viewLesson();
+  else if (state.craft !== null) html = viewCraft();
+  else html = viewLearn();
+  app.innerHTML = html;
+  var tabs = document.querySelectorAll(".tab");
+  for (var i = 0; i < tabs.length; i++) {
+    if (tabs[i].getAttribute("data-tab") === state.tab) tabs[i].setAttribute("aria-current", "page");
+    else tabs[i].removeAttribute("aria-current");
+  }
+  if (focusSel) {
+    var el = app.querySelector(focusSel);
+    if (el) el.focus({ preventScroll: true });
+  }
+}
+
+document.addEventListener("click", function (e) {
+  var t = e.target.closest("[data-a]");
+  if (!t) return;
+  var a = t.getAttribute("data-a");
+  var y = window.scrollY;
+  if (a === "tab") {
+    state.tab = t.getAttribute("data-tab");
+    state.confirmReset = false;
+    render(); window.scrollTo(0, 0);
+  } else if (a === "craft") {
+    state.craft = t.getAttribute("data-craft"); state.lesson = null;
+    render(); window.scrollTo(0, 0);
+  } else if (a === "lesson") {
+    state.craft = t.getAttribute("data-craft"); state.lesson = parseInt(t.getAttribute("data-lesson"), 10);
+    render(); window.scrollTo(0, 0);
+  } else if (a === "back") {
+    if (state.lesson !== null) state.lesson = null; else state.craft = null;
+    render(); window.scrollTo(0, 0);
+  } else if (a === "step") {
+    var key = lessonKey(state.craft, state.lesson);
+    var i = parseInt(t.getAttribute("data-i"), 10);
+    var list = store.steps[key] || [];
+    var at = list.indexOf(i);
+    if (at === -1) list.push(i); else list.splice(at, 1);
+    store.steps[key] = list;
+    save();
+    render('[data-i="' + i + '"]'); window.scrollTo(0, y);
+  } else if (a === "finish") {
+    store.done[lessonKey(state.craft, state.lesson)] = true;
+    save(); render(); window.scrollTo(0, y);
+  } else if (a === "redo") {
+    var k = lessonKey(state.craft, state.lesson);
+    delete store.done[k]; store.steps[k] = [];
+    save(); render(); window.scrollTo(0, 0);
+  } else if (a === "reset-ask") {
+    state.confirmReset = true; render();
+  } else if (a === "reset-cancel") {
+    state.confirmReset = false; render();
+  } else if (a === "reset-yes") {
+    store = { done: {}, steps: {} };
+    state.confirmReset = false;
+    save(); render();
+  }
+});
+
+load();
+render();
+</script>
+
+</body>
+</html>
